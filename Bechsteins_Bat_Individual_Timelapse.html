@@ -1,0 +1,860 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Bechstein's Bat | GPS Time-lapse</title>
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<style>
+
+:root {
+    --forest: #123d38;
+    --teal: #168575;
+    --coral: #e77765;
+    --background: #f3f7f4;
+    --text: #183d36;
+    --muted: #718984;
+    --border: #dfeae5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+button, select, input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 3px solid #78c9b7;
+    outline-offset: 2px;
+}
+
+/* HEADER */
+
+.header {
+    padding: 23px 30px;
+    background: linear-gradient(120deg, #0b2e29, #19594c);
+    color: white;
+}
+
+.header small {
+    color: #b9dfd3;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 800;
+}
+
+.header h1 {
+    margin: 8px 0;
+    font-size: 27px;
+}
+
+.header p {
+    margin: 5px 0;
+    font-size: 12px;
+    color: #c7ded7;
+}
+
+/* DASHBOARD */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 17px;
+    padding: 17px;
+    max-width: 1900px;
+    margin: auto;
+    align-items: start;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    box-shadow: 0 8px 28px rgba(20,60,50,.07);
+}
+
+/* MAP */
+
+.map-card {
+    padding: 13px;
+    min-width: 0;
+}
+
+.map-heading {
+    padding: 8px 8px 16px;
+}
+
+.map-heading h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.map-heading p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.map-wrapper {
+    position: relative;
+    height: 610px;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+#map {
+    height: 100%;
+    width: 100%;
+}
+
+/* DATE BADGE */
+
+.date-badge {
+    position: absolute;
+    z-index: 900;
+    top: 15px;
+    left: 15px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,.97);
+    border-radius: 12px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.15);
+    pointer-events: none;
+}
+
+.date-badge small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.date-badge strong {
+    display: block;
+    margin-top: 5px;
+    color: var(--forest);
+    font-size: 17px;
+}
+
+/* BAT MARKER */
+
+.bat-marker {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--coral);
+    border: 3px solid white;
+    box-shadow: 0 5px 18px rgba(0,0,0,.3);
+    font-size: 25px;
+    line-height: 1;
+}
+
+/* PLAYER */
+
+.player {
+    margin-top: 15px;
+    padding: 18px;
+    background: #f9fcfa;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.player-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.player-header h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.player-progress {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+#timeline {
+    width: 100%;
+    margin-top: 20px;
+    accent-color: var(--teal);
+}
+
+.timeline-dates {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.player-buttons {
+    display: flex;
+    gap: 9px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 11px 17px;
+    border: 0;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.primary {
+    background: var(--teal);
+    color: white;
+}
+
+.secondary {
+    background: #e8f2ed;
+    color: var(--forest);
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    padding: 21px;
+    max-height: 850px;
+    overflow-y: auto;
+}
+
+.sidebar h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.section-title {
+    margin: 24px 0 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--teal);
+    text-transform: uppercase;
+}
+
+.field-label {
+    display: block;
+    margin: 13px 0 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #d7e5de;
+    border-radius: 9px;
+    background: #fbfdfc;
+    color: var(--text);
+}
+
+.note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.metric {
+    margin-top: 12px;
+    padding: 15px;
+    border-radius: 11px;
+    background: #edf5f0;
+}
+
+.metric strong {
+    display: block;
+    font-size: 22px;
+}
+
+.metric span {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.status {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 9px;
+    background: #f3f7f4;
+    font-size: 12px;
+}
+
+.status strong {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.status span {
+    color: var(--muted);
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 13px;
+    font-size: 12px;
+}
+
+.legend-line {
+    width: 35px;
+    height: 4px;
+    border-radius: 5px;
+    background: var(--coral);
+}
+
+.legend-bat {
+    font-size: 22px;
+}
+
+#error {
+    display: none;
+    padding: 13px;
+    margin: 12px;
+    border-radius: 9px;
+    background: #fff0ed;
+    color: #a33324;
+}
+
+@media(max-width: 1000px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        max-height: none;
+    }
+}
+
+@media(max-width: 650px) {
+    .dashboard {
+        padding: 9px;
+        gap: 9px;
+    }
+
+    .map-wrapper {
+        height: 440px;
+    }
+
+    .header {
+        padding: 19px;
+    }
+
+    .header h1 {
+        font-size: 22px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header class="header">
+
+    <small>WILDLIFE MOVEMENT · GPS TRACKING</small>
+
+    <h1>Bechstein's Bat Explorer</h1>
+
+    <p>
+        <strong>Study:</strong>
+        Bechstein's bat Bats The Netherlands and Belgium
+    </p>
+
+    <p>
+        <strong>Contact Person & Principal Investigator:</strong>
+        René Janssen
+    </p>
+
+</header>
+
+<div id="error" role="alert"></div>
+
+<main class="dashboard">
+
+    <section class="card map-card">
+
+        <div class="map-heading">
+            <h2>Individual GPS time-lapse</h2>
+            <p>One current position · Accumulated recorded track</p>
+        </div>
+
+        <div class="map-wrapper">
+
+            <div id="map"></div>
+
+            <div class="date-badge">
+                <small>CURRENT GPS RECORD</small>
+                <strong id="current-time">—</strong>
+            </div>
+
+        </div>
+
+        <div class="player">
+
+            <div class="player-header">
+                <h3>GPS playback</h3>
+                <span id="progress" class="player-progress">0 / 0</span>
+            </div>
+
+            <input
+                type="range"
+                id="timeline"
+                min="0"
+                max="0"
+                value="0"
+                aria-label="GPS observation timeline"
+            >
+
+            <div class="timeline-dates">
+                <span id="first-date">—</span>
+                <span id="last-date">—</span>
+            </div>
+
+            <div class="player-buttons">
+                <button id="play" class="btn primary">▶ Play</button>
+                <button id="pause" class="btn secondary">Pause</button>
+                <button id="restart" class="btn secondary">Restart</button>
+            </div>
+
+        </div>
+
+    </section>
+
+    <aside class="card sidebar">
+
+        <h2>Explore the data</h2>
+
+        <div class="section-title">Individual bat</div>
+
+        <label class="field-label" for="bat-select">
+            Select a bat
+        </label>
+
+        <select id="bat-select"></select>
+
+        <div class="metric">
+            <strong id="bat-fixes">0</strong>
+            <span>GPS observations for selected bat</span>
+        </div>
+
+        <div class="section-title">Playback settings</div>
+
+        <label class="field-label" for="speed">
+            Animation speed
+        </label>
+
+        <select id="speed">
+            <option value="1200">Slow</option>
+            <option value="650" selected>Normal</option>
+            <option value="250">Fast</option>
+            <option value="100">Very fast</option>
+        </select>
+
+        <label class="field-label" for="basemap">
+            Background map
+        </label>
+
+        <select id="basemap">
+            <option value="satellite" selected>Esri Satellite</option>
+            <option value="streets">Mapbox Streets</option>
+        </select>
+
+        <div class="section-title">Current observation</div>
+
+        <div class="status">
+            <strong id="current-bat">—</strong>
+            <span id="current-details">Select a bat to begin.</span>
+        </div>
+
+        <div class="section-title">Reading the map</div>
+
+        <div class="legend">
+            <span class="legend-bat">🦇</span>
+            <span>Current recorded bat position</span>
+        </div>
+
+        <div class="legend">
+            <span class="legend-line"></span>
+            <span>Previously recorded GPS track</span>
+        </div>
+
+        <p class="note">
+            One bat marker is displayed at a time.
+            The line connects recorded GPS positions.
+            Long recording gaps do not establish continuous movement.
+        </p>
+
+        <div class="section-title">Dataset summary</div>
+
+        <div class="metric">
+            <strong id="total-bats">0</strong>
+            <span>Individuals in dataset</span>
+        </div>
+
+        <div class="metric">
+            <strong id="total-fixes">0</strong>
+            <span>Total valid GPS observations</span>
+        </div>
+
+    </aside>
+
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+(function () {
+"use strict";
+
+const DATA = {"tracks":{"#1807588":{"species":"Myotis bechsteini","points":[["2009-09-13T17:45:00Z",50.857425,5.437127],["2009-09-13T18:00:00Z",50.857841,5.436709],["2009-09-13T18:43:00Z",50.857811,5.436666],["2009-09-13T18:44:00Z",50.85735,5.436784],["2009-09-13T18:50:00Z",50.857462,5.437868],["2009-09-13T19:07:00Z",50.857597,5.436623],["2009-09-13T19:09:00Z",50.857801,5.436698],["2009-09-13T19:13:00Z",50.857435,5.437814],["2009-09-13T19:17:00Z",50.858254,5.437878],["2009-09-13T19:20:00Z",50.859853,5.437342],["2009-09-13T19:24:00Z",50.859223,5.437642],["2009-09-13T19:28:00Z",50.858999,5.438544],["2009-09-13T19:36:00Z",50.858078,5.439756],["2009-09-13T19:45:00Z",50.858342,5.438994],["2009-09-13T19:57:00Z",50.858166,5.439767],["2009-09-13T20:00:00Z",50.857564,5.438361],["2009-09-13T20:08:00Z",50.858349,5.437739],["2009-09-13T20:14:00Z",50.858884,5.437921],["2009-09-13T20:21:00Z",50.859561,5.436977],["2009-09-13T20:30:00Z",50.858254,5.438694],["2009-09-13T20:34:00Z",50.857591,5.439541],["2009-09-13T20:35:00Z",50.857144,5.4407],["2009-09-13T20:38:00Z",50.856961,5.44379],["2009-09-13T20:45:00Z",50.85797,5.43967],["2009-09-13T20:51:00Z",50.857625,5.438136],["2009-09-13T21:07:00Z",50.857604,5.439563],["2009-09-13T21:13:00Z",50.857083,5.441998],["2009-09-13T21:18:00Z",50.858024,5.439638],["2009-09-13T21:45:00Z",50.857767,5.438093]]}},"batIds":["#1807588"],"center":[50.857425,5.437127],"defaultZoom":14,"mapbox":"https://api.mapbox.com/styles/v1/jeggino/cmn7ms1u3001f01pl691k0eyu/tiles/256/{z}/{x}/{y}@2x?access_token=pk.eyJ1IjoiamVnZ2lubyIsImEiOiJjbHdscmRkZHAxMTl1MmlyeTJpb3Z2eHdzIn0.N9TRN7xxTikk235dVs1YeQ","satellite":"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","totalFixes":29};
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+}
+
+try {
+
+if (typeof L === "undefined") {
+    throw new Error("Leaflet failed to load.");
+}
+
+// ============================================================================
+// MAP: CLOSER DEFAULT ZOOM
+// ============================================================================
+
+const map = L.map("map", {
+    center: DATA.center,
+    zoom: DATA.defaultZoom,
+    zoomControl: false,
+    preferCanvas: true
+});
+
+L.control.scale({
+    metric: true,
+    imperial: false
+}).addTo(map);
+
+// ============================================================================
+// BASEMAPS: SATELLITE DEFAULT
+// ============================================================================
+
+const basemaps = {
+    streets: L.tileLayer(DATA.mapbox, {
+        attribution: "Mapbox",
+        maxZoom: 24,
+        maxNativeZoom: 22,
+        tileSize: 256,
+        zoomOffset: 0
+    }),
+
+    satellite: L.tileLayer(DATA.satellite, {
+        attribution: "Tiles © Esri",
+        maxZoom: 21,
+        maxNativeZoom: 21
+    })
+};
+
+function setBasemap(name) {
+    if (!basemaps[name]) return;
+
+    Object.values(basemaps).forEach(layer => {
+        if (map.hasLayer(layer)) {
+            map.removeLayer(layer);
+        }
+    });
+
+    basemaps[name].addTo(map);
+    basemaps[name].bringToBack();
+}
+
+setBasemap("satellite");
+
+$("basemap").addEventListener("change", event => {
+    setBasemap(event.target.value);
+});
+
+// ============================================================================
+// BAT MARKER
+// ============================================================================
+
+const batIcon = L.divIcon({
+    className: "",
+    html: '<div class="bat-marker" aria-label="Current bat position">🦇</div>',
+    iconSize: [48, 48],
+    iconAnchor: [24, 24]
+});
+
+let marker = null;
+let trackLine = null;
+
+let selectedBat = DATA.batIds[0];
+let records = [];
+
+let index = 0;
+let timer = null;
+
+// ============================================================================
+// TIME FORMAT
+// ============================================================================
+
+function formatTime(iso) {
+    const date = new Date(iso);
+
+    if (Number.isNaN(date.getTime())) {
+        return String(iso);
+    }
+
+    return date.toLocaleString("en-GB", {
+        timeZone: "UTC",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    }) + " UTC";
+}
+
+// ============================================================================
+// PLAYER
+// ============================================================================
+
+function pause() {
+    if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+    }
+}
+
+function renderFrame() {
+    if (!records.length) return;
+
+    index = Math.max(0, Math.min(index, records.length - 1));
+
+    const current = records[index];
+    const position = [current[1], current[2]];
+
+    if (!marker) {
+        marker = L.marker(position, {
+            icon: batIcon,
+            zIndexOffset: 1000
+        }).addTo(map);
+    } else {
+        marker.setLatLng(position);
+    }
+
+    const time = formatTime(current[0]);
+
+    const popupHTML =
+        `<div style="min-width:190px;font-family:Arial,sans-serif">` +
+        `<strong>🦇 Bat ${escapeHTML(selectedBat)}</strong><br><br>` +
+        `<strong>Recorded:</strong><br>${escapeHTML(time)}<br><br>` +
+        `<strong>Latitude:</strong> ${current[1].toFixed(6)}<br>` +
+        `<strong>Longitude:</strong> ${current[2].toFixed(6)}` +
+        `</div>`;
+
+    marker.bindPopup(popupHTML);
+
+    marker.bindTooltip(
+        `🦇 ${escapeHTML(selectedBat)}<br>${escapeHTML(time)}`
+    );
+
+    const path = records
+        .slice(0, index + 1)
+        .map(row => [row[1], row[2]]);
+
+    if (!trackLine) {
+        trackLine = L.polyline(path, {
+            color: "#e77765",
+            weight: 4,
+            opacity: 0.85,
+            lineJoin: "round"
+        }).addTo(map);
+    } else {
+        trackLine.setLatLngs(path);
+    }
+
+    $("current-time").textContent = time;
+    $("current-bat").textContent = "Bat " + selectedBat;
+
+    $("current-details").textContent =
+        `Recorded: ${time}\n` +
+        `Latitude: ${current[1].toFixed(6)}\n` +
+        `Longitude: ${current[2].toFixed(6)}`;
+
+    $("progress").textContent =
+        `${(index + 1).toLocaleString()} / ${records.length.toLocaleString()}`;
+
+    $("timeline").value = index;
+}
+
+function play() {
+    pause();
+
+    if (!records.length) return;
+
+    if (index >= records.length - 1) {
+        index = 0;
+        renderFrame();
+    }
+
+    const speed = Number($("speed").value);
+
+    timer = setInterval(() => {
+        if (index >= records.length - 1) {
+            pause();
+            return;
+        }
+
+        index++;
+        renderFrame();
+    }, speed);
+}
+
+// ============================================================================
+// SELECT INDIVIDUAL BAT: ZOOM TO FIRST GPS LOCATION
+// ============================================================================
+
+function selectBat(batId) {
+    pause();
+
+    selectedBat = batId;
+    records = DATA.tracks[batId].points;
+
+    index = 0;
+
+    if (marker) {
+        map.removeLayer(marker);
+        marker = null;
+    }
+
+    if (trackLine) {
+        map.removeLayer(trackLine);
+        trackLine = null;
+    }
+
+    $("bat-fixes").textContent = records.length.toLocaleString();
+
+    $("timeline").max = Math.max(0, records.length - 1);
+    $("timeline").value = 0;
+
+    $("first-date").textContent =
+        records.length ? formatTime(records[0][0]) : "—";
+
+    $("last-date").textContent =
+        records.length ? formatTime(records[records.length - 1][0]) : "—";
+
+    if (records.length) {
+
+        // Keep the map close to the selected bat.
+        // Do not fit all GPS points into the viewport.
+        map.setView(
+            [records[0][1], records[0][2]],
+            DATA.defaultZoom,
+            {animate: true}
+        );
+
+        renderFrame();
+    }
+}
+
+// ============================================================================
+// EVENTS
+// ============================================================================
+
+DATA.batIds.forEach(id => {
+    $("bat-select").add(new Option("Bat " + id, id));
+});
+
+$("bat-select").addEventListener("change", event => {
+    selectBat(event.target.value);
+});
+
+$("play").addEventListener("click", play);
+$("pause").addEventListener("click", pause);
+
+$("restart").addEventListener("click", () => {
+    pause();
+    index = 0;
+    renderFrame();
+});
+
+$("timeline").addEventListener("input", event => {
+    pause();
+    index = Number(event.target.value);
+    renderFrame();
+});
+
+$("speed").addEventListener("change", () => {
+    if (timer !== null) play();
+});
+
+// ============================================================================
+// INITIALIZE
+// ============================================================================
+
+$("total-bats").textContent = DATA.batIds.length.toLocaleString();
+$("total-fixes").textContent = DATA.totalFixes.toLocaleString();
+
+selectBat(selectedBat);
+
+setTimeout(() => map.invalidateSize(), 150);
+
+} catch (error) {
+    console.error(error.stack || error);
+
+    const box = $("error");
+    box.style.display = "block";
+    box.textContent = "Dashboard error: " + error.message;
+}
+
+})();
+</script>
+
+</body>
+</html>
